@@ -1,0 +1,6 @@
+{
+  "name": "ChatMe",
+  "description": "A high-security dark-mode chatting application featuring end-to-end encryption, realtime Firebase updates, photo/video sharing, notifications, and mobile data calling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

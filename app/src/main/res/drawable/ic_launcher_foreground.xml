@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- Outer chat bubble container in Electric Cyan -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M32,28 h44 s8,0 8,8 v28 s0,8 -8,8 h-28 l-14,14 v-14 s-8,0 -8,-8 v-28 s0,-8 8,-8 z" />
+
+    <!-- Secure Lock Core in deep Obsidian dark background for perfect visual hierarchy -->
+    <path
+        android:fillColor="#09090C"
+        android:pathData="M54,39 c-3,0 -5.5,2.5 -5.5,5.5 v4 h-2.5 v11 h16 v-11 h-2.5 v-4 c0,-3 -2.5,-5.5 -5.5,-5.5 z M54,42 c1.5,0 2.5,1.2 2.5,2.8 v4 h-5 v-4 c0,-1.6 1,-2.8 2.5,-2.8 z M54,54.5 c-0.8,0 -1.5,-0.7 -1.5,-1.5 s0.7,-1.5 1.5,-1.5 s1.5,0.7 1.5,1.5 s-0.7,1.5 -1.5,1.5 z" />
+</vector>
