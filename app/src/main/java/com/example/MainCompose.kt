@@ -951,13 +951,15 @@ fun MainCompose(viewModel: ChatMeViewModel) {
                                 ) {
                                     val midY = size.height / 2
                                     val width = size.width
-                                    if (width > 0f) {
+                                    if (width > 0f && width.isFinite()) {
                                         val path = Path()
                                         path.moveTo(0f, midY)
 
-                                        for (x in 0..width.toInt() step 5) {
+                                        val stepSize = 5
+                                        val limit = minOf(width.toInt(), 5000)
+                                        for (x in 0..limit step stepSize) {
                                             val angle = (x.toFloat() / width) * 2f * Math.PI.toFloat() * 3.5f + phase
-                                            val y = midY + sin(angle) * 14.dp.toPx()
+                                            val y = midY + kotlin.math.sin(angle) * 14.dp.toPx()
                                             path.lineTo(x.toFloat(), y)
                                         }
                                         drawPath(
@@ -1159,28 +1161,31 @@ fun MainCompose(viewModel: ChatMeViewModel) {
 
     if (fullscreenImageBase64 != null) {
         Dialog(
-            onDismissRequest = { fullscreenImageBase64 = null }
+            onDismissRequest = { fullscreenImageBase64 = null },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.95f))
-                    .clickable { fullscreenImageBase64 = null },
-                contentAlignment = Alignment.Center
-            ) {
-                val bitmap = base64ToImageBitmap(fullscreenImageBase64!!)
-                if (bitmap != null) {
-                    Image(
-                        bitmap = bitmap,
-                        contentDescription = "Full decrypted visual media content",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1.0f)
-                            .clip(RoundedCornerShape(8.dp))
-                    )
-                } else {
-                    Text("Error decapsulating media details", color = Color.White)
+            fullscreenImageBase64?.let { base64str ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.95f))
+                        .clickable { fullscreenImageBase64 = null },
+                    contentAlignment = Alignment.Center
+                ) {
+                    val bitmap = base64ToImageBitmap(base64str)
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap,
+                            contentDescription = "Full decrypted visual media content",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1.0f)
+                                .clip(RoundedCornerShape(8.dp))
+                        )
+                    } else {
+                        Text("Error decapsulating media details", color = Color.White)
+                    }
                 }
             }
         }
@@ -1188,44 +1193,50 @@ fun MainCompose(viewModel: ChatMeViewModel) {
 
     if (fullscreenVideoUri != null) {
         Dialog(
-            onDismissRequest = { fullscreenVideoUri = null }
+            onDismissRequest = { fullscreenVideoUri = null },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(350.dp)
-                    .background(Color.Black)
-                    .clip(RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                val uriStr = fullscreenVideoUri!!
-                if (uriStr.startsWith("VIDEO_LOCAL_URI_MOCK:")) {
-                    val realUri = Uri.parse(uriStr.substringAfter("VIDEO_LOCAL_URI_MOCK:"))
-                    AndroidView(
-                        factory = { ctx ->
-                            VideoView(ctx).apply {
-                                setVideoURI(realUri)
-                                setOnPreparedListener { start() }
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    // Fallback cinematic videoplayer simulation
-                    Text(
-                        text = "Encrypted Local File Streaming NOT FOUND\n(Simulating premium playback playback)",
-                        color = Color.White,
-                        textAlign = TextAlign.Center
-                    )
-                }
-                
-                IconButton(
-                    onClick = { fullscreenVideoUri = null },
+            fullscreenVideoUri?.let { uriStr ->
+                Box(
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
+                        .fillMaxWidth()
+                        .height(350.dp)
+                        .background(Color.Black)
+                        .clip(RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(imageVector = Icons.Default.Close, contentDescription = "Close player", tint = Color.White)
+                    if (uriStr.startsWith("VIDEO_LOCAL_URI_MOCK:")) {
+                        val realUri = Uri.parse(uriStr.substringAfter("VIDEO_LOCAL_URI_MOCK:"))
+                        AndroidView(
+                            factory = { ctx ->
+                                VideoView(ctx).apply {
+                                    setVideoURI(realUri)
+                                    setOnPreparedListener { start() }
+                                }
+                            },
+                            onRelease = { view ->
+                                view.stopPlayback()
+                                view.suspend()
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        // Fallback cinematic videoplayer simulation
+                        Text(
+                            text = "Encrypted Local File Streaming NOT FOUND\n(Simulating premium playback playback)",
+                            color = Color.White,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    
+                    IconButton(
+                        onClick = { fullscreenVideoUri = null },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                    ) {
+                        Icon(imageVector = Icons.Default.Close, contentDescription = "Close player", tint = Color.White)
+                    }
                 }
             }
         }
@@ -1643,9 +1654,9 @@ fun PhoneAuthWizard(viewModel: ChatMeViewModel) {
                         singleLine = true
                     )
 
-                    if (verificationError != null) {
+                    verificationError?.let { err ->
                         Text(
-                            text = verificationError!!,
+                            text = err,
                             color = DangerRed,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(bottom = 16.dp).align(Alignment.Start)
@@ -1757,9 +1768,9 @@ fun PhoneAuthWizard(viewModel: ChatMeViewModel) {
                         singleLine = true
                     )
 
-                    if (verificationError != null) {
+                    verificationError?.let { err ->
                         Text(
-                            text = verificationError!!,
+                            text = err,
                             color = DangerRed,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(bottom = 16.dp).align(Alignment.Start)
@@ -1869,9 +1880,9 @@ fun PhoneAuthWizard(viewModel: ChatMeViewModel) {
                         singleLine = true
                     )
 
-                    if (verificationError != null) {
+                    verificationError?.let { err ->
                         Text(
-                            text = verificationError!!,
+                            text = err,
                             color = DangerRed,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(bottom = 16.dp).align(Alignment.Start)
