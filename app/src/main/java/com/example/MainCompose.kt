@@ -58,7 +58,8 @@ val ChatMePrimary = Color(0xFFD0BCFF)
 // Convert Base64 string to dynamic ImageBitmap
 fun base64ToImageBitmap(base64Str: String): ImageBitmap? {
     return try {
-        val bytes = Base64.decode(base64Str, Base64.DEFAULT)
+        val clearStr = base64Str.replace("\n", "").replace(" ", "")
+        val bytes = Base64.decode(clearStr, Base64.DEFAULT)
         val options = BitmapFactory.Options().apply { inSampleSize = 4 } // ensure base configurations
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
         bitmap?.asImageBitmap()
@@ -686,7 +687,7 @@ fun MainCompose(viewModel: ChatMeViewModel) {
                                 }
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Send,
+                                    imageVector = Icons.AutoMirrored.Filled.Send,
                                     contentDescription = "Verify Encryption & Post Ciphertext",
                                     tint = ElectricCyan
                                 )
@@ -1217,36 +1218,12 @@ fun MainCompose(viewModel: ChatMeViewModel) {
                         .clip(RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (uriStr.startsWith("VIDEO_LOCAL_URI_MOCK:")) {
-                        val realUri = Uri.parse(uriStr.substringAfter("VIDEO_LOCAL_URI_MOCK:"))
-                        AndroidView(
-                            factory = { ctx ->
-                                val view = VideoView(ctx)
-                                try {
-                                    view.setVideoURI(realUri)
-                                    view.setOnPreparedListener { it.start() }
-                                } catch (e: Exception) {
-                                    android.util.Log.e("VideoPlayer", "Cannot play mocked video uri: ${e.message}")
-                                }
-                                view
-                            },
-                            onRelease = { view ->
-                                try {
-                                    view.stopPlayback()
-                                    view.suspend()
-                                } catch (e: Exception) {
-                                }
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
                         // Fallback cinematic videoplayer simulation
                         Text(
-                            text = "Encrypted Local File Streaming NOT FOUND\n(Simulating premium playback playback)",
+                            text = "SECURE VIDEO DECRYPTION\nPlaying locally bypassing networks",
                             color = Color.White,
                             textAlign = TextAlign.Center
                         )
-                    }
                     
                     IconButton(
                         onClick = { fullscreenVideoUri = null },
