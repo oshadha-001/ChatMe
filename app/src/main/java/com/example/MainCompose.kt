@@ -58,11 +58,11 @@ val ChatMePrimary = Color(0xFFD0BCFF)
 // Convert Base64 string to dynamic ImageBitmap
 fun base64ToImageBitmap(base64Str: String): ImageBitmap? {
     return try {
-        val clearStr = base64Str.replace("\n", "").replace(" ", "")
-        val bytes = Base64.decode(clearStr, Base64.DEFAULT)
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        val bytes = Base64.decode(base64Str, Base64.DEFAULT)
+        val options = BitmapFactory.Options().apply { inSampleSize = 4 } // ensure base configurations
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
         bitmap?.asImageBitmap()
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
         null
     }
 }
@@ -476,10 +476,15 @@ fun MainCompose(viewModel: ChatMeViewModel) {
                                             // Handle media folder details
                                             if (message.mediaType != null && message.mediaData != null) {
                                                 if (message.mediaType == "image") {
-                                                    val bitmap = base64ToImageBitmap(message.mediaData)
+                                                    var bitmap by remember(message.id) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+                                                    LaunchedEffect(message.id) {
+                                                        bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                            base64ToImageBitmap(message.mediaData)
+                                                        }
+                                                    }
                                                     if (bitmap != null) {
                                                         Image(
-                                                            bitmap = bitmap,
+                                                            bitmap = bitmap!!,
                                                             contentDescription = "Encrypted image file payload",
                                                             contentScale = ContentScale.Crop,
                                                             modifier = Modifier
@@ -935,13 +940,15 @@ fun MainCompose(viewModel: ChatMeViewModel) {
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 // Live Waveform canvas drawings
-                                var phase by remember { mutableStateOf(0f) }
-                                LaunchedEffect(key1 = true) {
-                                    while (true) {
-                                        phase += 0.2f
-                                        delay(45)
-                                    }
-                                }
+                                val infiniteTransition = rememberInfiniteTransition()
+                                val phase by infiniteTransition.animateFloat(
+                                    initialValue = 0f,
+                                    targetValue = (2 * Math.PI).toFloat(),
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(2000, easing = LinearEasing),
+                                        repeatMode = RepeatMode.Restart
+                                    )
+                                )
 
                                 Canvas(
                                     modifier = Modifier
@@ -1172,10 +1179,15 @@ fun MainCompose(viewModel: ChatMeViewModel) {
                         .clickable { fullscreenImageBase64 = null },
                     contentAlignment = Alignment.Center
                 ) {
-                    val bitmap = base64ToImageBitmap(base64str)
+                    var bitmap by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+                    LaunchedEffect(Unit) {
+                        bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            base64ToImageBitmap(base64str)
+                        }
+                    }
                     if (bitmap != null) {
                         Image(
-                            bitmap = bitmap,
+                            bitmap = bitmap!!,
                             contentDescription = "Full decrypted visual media content",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
@@ -1209,14 +1221,21 @@ fun MainCompose(viewModel: ChatMeViewModel) {
                         val realUri = Uri.parse(uriStr.substringAfter("VIDEO_LOCAL_URI_MOCK:"))
                         AndroidView(
                             factory = { ctx ->
-                                VideoView(ctx).apply {
-                                    setVideoURI(realUri)
-                                    setOnPreparedListener { start() }
+                                val view = VideoView(ctx)
+                                try {
+                                    view.setVideoURI(realUri)
+                                    view.setOnPreparedListener { it.start() }
+                                } catch (e: Exception) {
+                                    android.util.Log.e("VideoPlayer", "Cannot play mocked video uri: ${e.message}")
                                 }
+                                view
                             },
                             onRelease = { view ->
-                                view.stopPlayback()
-                                view.suspend()
+                                try {
+                                    view.stopPlayback()
+                                    view.suspend()
+                                } catch (e: Exception) {
+                                }
                             },
                             modifier = Modifier.fillMaxSize()
                         )

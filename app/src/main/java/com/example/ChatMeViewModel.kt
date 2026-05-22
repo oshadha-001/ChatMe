@@ -141,7 +141,7 @@ class ChatMeViewModel(application: Application) : AndroidViewModel(application) 
 
     private suspend fun setupDemoContacts() {
         val list = listOf(
-            UserContact("sec_global", "Global HQ Secret", 0, "Online", "System ready.", "key_global_256_bit", "System HQ"),
+            UserContact("sec_global_v2", "Global HQ Secret", 0, "Online", "System ready.", "key_global_256_bit", "System HQ"),
             UserContact("user_alice", "Alice (SecOps)", 1, "Online", "Secure channel ready", "key_alice_secure_2026", "+1 (202) 555-0143"),
             UserContact("user_bob", "Bob (Network)", 2, "Offline", "Awaiting cipher update", "key_bob_secret_tunnel", "+44 (791) 112-3456"),
             UserContact("user_emily", "Emily (Product)", 3, "Away", "Standard chat open", "key_emily_product_e2e_prod", "+65 8123 4567")
@@ -163,7 +163,7 @@ class ChatMeViewModel(application: Application) : AndroidViewModel(application) 
         val currentContact = activeChatContact.value
         if (currentContact != null && currentContact.id == userId) {
             // Pick global or another
-            activeChatContact.value = UserContact("sec_global", "Global HQ Secret", 0, "Online", "System ready.", "key_global_256_bit", "System HQ")
+            activeChatContact.value = UserContact("sec_global_v2", "Global HQ Secret", 0, "Online", "System ready.", "key_global_256_bit", "System HQ")
         }
 
         // Restart call presence on the new identity
@@ -173,21 +173,23 @@ class ChatMeViewModel(application: Application) : AndroidViewModel(application) 
     private fun startCallPresencesObserver() {
         callObserveJob?.cancel()
         callObserveJob = viewModelScope.launch(Dispatchers.IO) {
-            val myId = currentUserId.value
             while (true) {
-                val call = FirebaseService.checkCallSignal(myId)
-                addNetworkStatsBytes(180) // signaling headers size
-                if (call != null) {
-                    if (callState.value == CallStatus.IDLE) {
-                        activeCall.value = call
-                        callState.value = CallStatus.RINGING_INCOMING
-                        // Start custom physical vibration/sound simulation
-                        CallAudio_startRinging()
-                    }
-                } else {
-                    if (callState.value == CallStatus.RINGING_INCOMING || callState.value == CallStatus.CONNECTED) {
-                        // Call hung up by the caller
-                        cleanupActiveCallAndStates()
+                val myId = currentUserId.value
+                if (myId.isNotEmpty()) {
+                    val call = FirebaseService.checkCallSignal(myId)
+                    addNetworkStatsBytes(180) // signaling headers size
+                    if (call != null) {
+                        if (callState.value == CallStatus.IDLE) {
+                            activeCall.value = call
+                            callState.value = CallStatus.RINGING_INCOMING
+                            // Start custom physical vibration/sound simulation
+                            CallAudio_startRinging()
+                        }
+                    } else {
+                        if (callState.value == CallStatus.RINGING_INCOMING || callState.value == CallStatus.CONNECTED) {
+                            // Call hung up by the caller
+                            cleanupActiveCallAndStates()
+                        }
                     }
                 }
                 delay(1500) // Poll signaling every 1.5 seconds for instant call alerts
@@ -311,14 +313,18 @@ class ChatMeViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun convertImageUriToBase64(context: Context, uri: Uri): String? {
         return try {
+            val options = BitmapFactory.Options().apply {
+                // Downsample to avoid OutOfMemoryError on large images
+                inSampleSize = 2
+            }
             val inputStream: InputStream? = context.contentResolver.openInputStream(uri)
-            val bitmap = BitmapFactory.decodeStream(inputStream) ?: return null
+            val bitmap = BitmapFactory.decodeStream(inputStream, null, options) ?: return null
             val outputStream = ByteArrayOutputStream()
             // Compress heavily for smooth database transfer
             bitmap.compress(Bitmap.CompressFormat.JPEG, 45, outputStream)
             val bytes = outputStream.toByteArray()
             Base64.encodeToString(bytes, Base64.NO_WRAP)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.e("Media", "Error converting image: ${e.message}")
             null
         }

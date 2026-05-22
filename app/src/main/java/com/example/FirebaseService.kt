@@ -22,6 +22,7 @@ object FirebaseService {
 
     // Retrieve messages for a given room (e.g. "global" or direct message channel)
     fun getMessages(roomId: String, encryptionKey: String): List<Message> {
+        if (roomId.isBlank()) return emptyList()
         val url = "$BASE_URL/rooms/$roomId/messages.json?limitToLast=40"
         val request = Request.Builder().url(url).get().build()
 
@@ -78,7 +79,7 @@ object FirebaseService {
                 messagesList.sortBy { it.timestamp }
                 return messagesList
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.e(TAG, "Error fetching messages: ${e.message}", e)
             return emptyList()
         }
@@ -94,6 +95,7 @@ object FirebaseService {
         mediaType: String? = null,
         mediaData: String? = null
     ): Boolean {
+        if (roomId.isBlank()) return false
         // 1. Encrypt first
         val encrypted = CryptoUtils.encrypt(plainText, encryptionKey)
         
@@ -116,7 +118,7 @@ object FirebaseService {
             client.newCall(request).execute().use { response ->
                 response.isSuccessful
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.e(TAG, "Error sending message: ${e.message}", e)
             false
         }
@@ -124,6 +126,7 @@ object FirebaseService {
 
     // Check calling signal node for a user
     fun checkCallSignal(userId: String): CallSignal? {
+        if (userId.isBlank()) return null
         val url = "$BASE_URL/calls/$userId.json"
         val request = Request.Builder().url(url).get().build()
 
@@ -153,7 +156,7 @@ object FirebaseService {
                     timestamp = obj.optLong("timestamp", 0L)
                 )
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.v(TAG, "Error checking call signal: ${e.message}")
             return null
         }
@@ -167,6 +170,7 @@ object FirebaseService {
         receiverName: String,
         encryptionKeyHash: String
     ): Boolean {
+        if (targetUserId.isBlank()) return false
         val payload = JSONObject().apply {
             put("status", "ringing")
             put("callerId", callerId)
@@ -191,7 +195,7 @@ object FirebaseService {
                     res1.isSuccessful && res2.isSuccessful
                 }
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.e(TAG, "Error initiating call: ${e.message}")
             false
         }
@@ -199,6 +203,7 @@ object FirebaseService {
 
     // Set call status (e.g. user accepted/declined/ended)
     fun setCallStatus(userId: String, status: String): Boolean {
+        if (userId.isBlank()) return false
         val payload = JSONObject().apply {
             put("status", status)
         }
@@ -210,7 +215,7 @@ object FirebaseService {
             client.newCall(request).execute().use { response ->
                 response.isSuccessful
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.e(TAG, "Error setting call status: ${e.message}")
             false
         }
@@ -218,6 +223,7 @@ object FirebaseService {
 
     // Completely clear call signals to revert back to IDLE
     fun clearCallSignal(userId: String): Boolean {
+        if (userId.isBlank()) return false
         val url = "$BASE_URL/calls/$userId.json"
         val request = Request.Builder().url(url).delete().build()
 
@@ -225,7 +231,7 @@ object FirebaseService {
             client.newCall(request).execute().use { response ->
                 response.isSuccessful
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.e(TAG, "Error clearing call signal: ${e.message}")
             false
         }
